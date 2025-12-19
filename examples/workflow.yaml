@@ -1,0 +1,58 @@
+name: Example Data Processing Pipeline
+description: Multi-stage data processing workflow
+
+config:
+  max_workers: 4
+  max_retries: 2
+
+jobs:
+  # Stage 1: Data collection
+  - name: fetch-data
+    image: alpine:latest
+    command: sh -c "echo 'Fetching data...' && sleep 2 && echo 'Data fetched successfully'"
+    resources:
+      cpu_limit: "0.5"
+      memory_limit: "256m"
+    retries: 3
+
+  # Stage 2: Data processing (depends on fetch-data)
+  - name: process-data
+    image: alpine:latest
+    command: sh -c "echo 'Processing data...' && sleep 3 && echo 'Processing complete'"
+    depends_on:
+      - fetch-data
+    resources:
+      cpu_limit: "1.0"
+      memory_limit: "512m"
+    retries: 2
+
+  # Stage 2: Data validation (parallel with process-data)
+  - name: validate-data
+    image: alpine:latest
+    command: sh -c "echo 'Validating data...' && sleep 2 && echo 'Validation passed'"
+    depends_on:
+      - fetch-data
+    resources:
+      cpu_limit: "0.5"
+      memory_limit: "256m"
+
+  # Stage 3: Generate report (depends on both process-data and validate-data)
+  - name: generate-report
+    image: alpine:latest
+    command: sh -c "echo 'Generating report...' && sleep 2 && echo 'Report generated'"
+    depends_on:
+      - process-data
+      - validate-data
+    resources:
+      cpu_limit: "0.5"
+      memory_limit: "256m"
+
+  # Stage 4: Publish results
+  - name: publish-results
+    image: alpine:latest
+    command: sh -c "echo 'Publishing results...' && sleep 1 && echo 'Results published successfully'"
+    depends_on:
+      - generate-report
+    resources:
+      cpu_limit: "0.5"
+      memory_limit: "128m"

@@ -1,0 +1,77 @@
+name: Machine Learning Training Pipeline
+description: Complete ML pipeline with data prep, training, and validation
+
+config:
+  max_workers: 3
+  max_retries: 2
+
+jobs:
+  # Stage 1: Data preparation
+  - name: download-dataset
+    image: python:3.9-slim
+    command: sh -c "echo 'Downloading dataset...' && sleep 2 && echo 'Dataset downloaded: 1000 samples'"
+    resources:
+      cpu_limit: "0.5"
+      memory_limit: "512m"
+    retries: 3
+
+  # Stage 2: Parallel preprocessing
+  - name: clean-data
+    image: python:3.9-slim
+    command: sh -c "echo 'Cleaning data...' && sleep 3 && echo 'Data cleaned: removed 50 outliers'"
+    depends_on:
+      - download-dataset
+    resources:
+      cpu_limit: "1.0"
+      memory_limit: "1g"
+
+  - name: feature-engineering
+    image: python:3.9-slim
+    command: sh -c "echo 'Engineering features...' && sleep 3 && echo 'Created 25 new features'"
+    depends_on:
+      - download-dataset
+    resources:
+      cpu_limit: "1.0"
+      memory_limit: "1g"
+
+  # Stage 3: Split data
+  - name: train-test-split
+    image: python:3.9-slim
+    command: sh -c "echo 'Splitting dataset...' && sleep 1 && echo 'Train: 800, Test: 200'"
+    depends_on:
+      - clean-data
+      - feature-engineering
+    resources:
+      cpu_limit: "0.5"
+      memory_limit: "512m"
+
+  # Stage 4: Model training
+  - name: train-model
+    image: python:3.9-slim
+    command: sh -c "echo 'Training model...' && sleep 5 && echo 'Model trained - Accuracy: 0.92'"
+    depends_on:
+      - train-test-split
+    resources:
+      cpu_limit: "2.0"
+      memory_limit: "2g"
+    retries: 1
+
+  # Stage 5: Evaluation
+  - name: evaluate-model
+    image: python:3.9-slim
+    command: sh -c "echo 'Evaluating model...' && sleep 2 && echo 'F1-Score: 0.89, Precision: 0.91, Recall: 0.87'"
+    depends_on:
+      - train-model
+    resources:
+      cpu_limit: "1.0"
+      memory_limit: "1g"
+
+  # Stage 6: Save model
+  - name: save-model
+    image: python:3.9-slim
+    command: sh -c "echo 'Saving model...' && sleep 1 && echo 'Model saved: model_v1.pkl'"
+    depends_on:
+      - evaluate-model
+    resources:
+      cpu_limit: "0.5"
+      memory_limit: "512m"
